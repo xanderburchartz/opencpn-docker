@@ -18,7 +18,9 @@ What it adds on top of a plain OpenCPN container:
 
 ## Download
 
-Ready-to-run zips per platform are on the [Releases page](https://github.com/xanderburchartz/opencpn-docker/releases/latest): `opencpn-docker-mac.zip`, `opencpn-docker-linux.zip` and `opencpn-docker-windows.zip`. Unzip, then follow `START.txt`. Each zip is preset for its platform, so you do not need to set `COMPOSE_FILE`.
+Ready-to-run zips per platform are on the [Releases page](https://github.com/xanderburchartz/opencpn-docker/releases/latest): `opencpn-docker-mac.zip`, `opencpn-docker-linux.zip` and `opencpn-docker-windows.zip`. Unzip it: you get a folder `opencpn-docker`. Open a terminal in that folder and follow `START.txt`. Each zip is preset for its platform, so you do not need to set `COMPOSE_FILE`.
+
+**Updating** from an earlier zip: unzip the new zip over the old folder (allow it to replace files), then run `docker compose up -d` in that folder. Your `.env`, `login.env` and the `data` folder are not in the zip, so your settings, charts and container name stay as they are.
 
 ## Quick start (from the repository)
 
@@ -27,11 +29,13 @@ cp .env.example .env        # pick your platform in COMPOSE_FILE (macOS is the d
 docker compose up -d
 ```
 
-The first start downloads the ready-made image `ghcr.io/xanderburchartz/opencpn-docker:5.14.2` (amd64 or arm64, about 1 GB).
+The first start downloads the ready-made image `ghcr.io/xanderburchartz/opencpn-docker:5.14.2` (amd64 or arm64, about 1 GB to download, about 3.5 GB on disk).
 
 **Build it yourself** instead: set `OPENCPN_IMAGE=opencpn-docker:local` in `.env` and run `docker compose up -d --build` (about 10 to 20 minutes).
 
-Open `http://localhost:3080` (from another device: `http://<host-ip>:3080`). On the first start, click **Agree**.
+Open `http://localhost:3080` (from another device: `http://<host-ip>:3080`). On the first start, click **Agree**, then **OK** on the message that OpenCPN needs to update the chart database.
+
+A container called `opencpn` already on this machine? Set `OPENCPN_CONTAINER_NAME` and `COMPOSE_PROJECT_NAME` in `.env` (see `.env.example`).
 
 The web interface uses port `3080` (HTTPS `3081`) on every platform, so it does not clash with Signal K on `3000`. Change it with `OPENCPN_WEB_PORT` and `OPENCPN_WEB_PORT_HTTPS` in `.env`.
 
@@ -86,6 +90,8 @@ On Windows: `py tools\serial-to-tcp.py COM3 4800`, or attach the device to WSL2 
 
 **Linux.** `network_mode: host`, so mDNS, broadcast and SocketCAN work directly. Pass serial devices as `/dev/serial/by-id/...` and add the host's `dialout` group under `group_add`. Set `PUID`/`PGID` to your own user. The container uses X display `:21` (`OPENCPN_DISPLAY`) so it does not clash with a desktop on the host.
 
+**One container per Linux host.** With `network_mode: host`, two containers of this image cannot run side by side: their web viewers use the same internal port, so the second one fails or shows the first one's screen. For a second instance on the same machine, use the bridge network from `docker-compose.yml` with another web port (for example `ports: ["3090:3000"]`) and another `container_name`.
+
 **Test source.** `python3 tools/nmea-simulator.py --udp 127.0.0.1:10110` sends NMEA 0183 without extra packages.
 
 ## Browser view
@@ -120,6 +126,7 @@ Several browsers can connect at once. They share one session and one mouse point
 
 - **OpenCPN crashed?** It restarts by itself. Time and last log lines go to `data/config/.opencpn/crashlog.txt`. Set `OPENCPN_DEBUG=1` in `.env` to run under gdb and get a backtrace there too.
 - **"Existing instance ... too busy"** after a rebuild: the launcher removes the stale lock automatically.
+- **"KasmVNC encountered an error ... reading 'lastActiveAt'"** after your computer changed network (for example Wi-Fi to VPN): reload the page.
 - **Only chart outlines, no ENC content:** OpenCPN picked a chart of the other type (raster) as quilt reference. Click a chart of the type you want in the chart bar at the bottom; OpenCPN switches over.
 
 ## Known limitations

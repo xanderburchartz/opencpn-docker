@@ -2,9 +2,13 @@
 # - push to main, or by hand (Actions > build > Run workflow): publish :latest and :sha-xxx
 # - every day: check the OpenCPN PPA; publish :latest and :sha-xxx only when :latest
 #   has an older OpenCPN version
-# - v* release tag (for example v1.0.3): publish the OpenCPN version tag (:5.14.2) and the
-#   release tag (:1.0.3). The compose file uses the OpenCPN version tag, so a new image
-#   reaches users only through a tested release.
+# - v* release tag (for example v1.0.3): the release tag (:1.0.3) points at the OpenCPN
+#   version tag (:5.14.2). When that version tag already exists, it is only tagged again,
+#   nothing is rebuilt and :5.14.2 stays the same. Only a new OpenCPN version is built and
+#   published under both tags. The compose file uses the OpenCPN version tag, so a new
+#   image reaches users only through a tested release.
+#   To rebuild an existing OpenCPN version (for example after a Dockerfile change), delete
+#   that version tag in the registry first, then push the release tag.
 # - pull request: build only (test), nothing is published
 name: build
 
@@ -33,6 +37,7 @@ jobs:
       full: ${{ steps.ppa.outputs.full }}
       short: ${{ steps.ppa.outputs.short }}
       build: ${{ steps.decide.outputs.build }}
+      retag: ${{ steps.decide.outputs.retag }}
     steps:
       - name: Latest OpenCPN in the PPA (Ubuntu 24.04 noble)
         id: ppa
@@ -52,6 +57,16 @@ jobs:
           FULL: ${{ steps.ppa.outputs.full }}
         run: |
           set -euo pipefail
+          echo "retag=false" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            if docker manifest inspect "$IMAGE:${{ steps.ppa.outputs.short }}" >/dev/null 2>&1; then
+              echo ":${{ steps.ppa.outputs.short }} exists: tag it again, no build"
+              echo "build=false" >> "$GITHUB_OUTPUT"; echo "retag=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "build=true" >> "$GITHUB_OUTPUT"
+            fi
+            exit 0
+          fi
           if [ "${{ github.event_name }}" != schedule ]; then echo "build=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           # OpenCPN version in the current :latest (label set by this workflow)
           HAVE=$(docker buildx imagetools inspect "$IMAGE:latest" \
@@ -63,6 +78,26 @@ jobs:
             echo "PPA has OpenCPN $FULL, :latest has '${HAVE}': build"
             echo "build=true" >> "$GITHUB_OUTPUT"
           fi
+
+  retag:
+    needs: version
+    if: needs.version.outputs.retag == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Release tag on the existing OpenCPN version image
+        env:
+          SHORT: ${{ needs.version.outputs.short }}
+        run: |
+          set -euo pipefail
+          REL="${GITHUB_REF_NAME#v}"
+          docker buildx imagetools create -t "$IMAGE:$REL" "$IMAGE:$SHORT"
+          docker buildx imagetools inspect "$IMAGE:$REL" --format '{{.Manifest.Digest}}'
 
   build:
     needs: version

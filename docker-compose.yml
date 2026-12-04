@@ -10,7 +10,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: opencpn
+    # Another name if a container called "opencpn" already exists on this machine
+    container_name: ${OPENCPN_CONTAINER_NAME:-opencpn}
     shm_size: "1gb"
     ports:
       # Web interface: http://localhost:3080 (https on 3081). Not 3000: Signal K uses that.
