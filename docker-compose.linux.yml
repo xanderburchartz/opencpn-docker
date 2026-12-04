@@ -1,0 +1,36 @@
+# Linux (x86_64 or arm64, for example a Raspberry Pi).
+# Host network: mDNS (finds Signal K automatically), UDP broadcast/multicast
+# and SocketCAN (can0) work directly. Ports are the host's own ports.
+services:
+  opencpn:
+    network_mode: host
+    ports: !reset []
+    extra_hosts: !reset []
+    environment:
+      # Web interface on another port, because Signal K often uses 3000 on the same machine
+      - CUSTOM_PORT=${OPENCPN_WEB_PORT:-3080}
+      - CUSTOM_HTTPS_PORT=${OPENCPN_WEB_PORT_HTTPS:-3081}
+      # Own X display: with the host network the container shares X socket names with
+      # a desktop on the host (which usually uses :0 and :1)
+      - DISPLAY=:${OPENCPN_DISPLAY:-21}
+    volumes:
+      - ${HOME}:/host/Home
+      # o-charts: same machine-id as the host, so the system identity is this computer's
+      - /etc/machine-id:/etc/machine-id:ro
+      - /media:/host/Media
+    # USB/serial and GPU. Prefer /dev/serial/by-id/... (stays the same after a reboot).
+    # devices:
+    #   - /dev/serial/by-id/usb-...:/dev/ttyUSB0
+    #   - /dev/ttyACM0:/dev/ttyACM0
+    #   - /dev/dri:/dev/dri
+    # o-charts USB dongle (not tested):
+    #   - /dev/bus/usb:/dev/bus/usb
+    # device_cgroup_rules: ["c 189:* rmw"]
+    # Access to serial ports/GPU: group numbers of the host (stat -c '%g' /dev/ttyUSB0)
+    # group_add:
+    #   - "20"    # dialout
+    #   - "44"    # video
+    # A virtual port (socat pty, /dev/pts/N) does not work via devices: (I/O error).
+    # Put it under volumes: instead and allow pty access:
+    #   volumes: ["/dev/pts/1:/dev/ttyUSB0"]
+    #   device_cgroup_rules: ["c 136:* rmw"]

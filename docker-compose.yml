@@ -1,0 +1,45 @@
+# Base for all platforms. Pick the platform file (mac/windows/linux) in .env via COMPOSE_FILE.
+# Build it yourself: docker compose up -d --build
+# Ready-made image (when published on ghcr.io): docker compose pull && docker compose up -d
+services:
+  opencpn:
+    image: ${OPENCPN_IMAGE:-ghcr.io/xanderburchartz/opencpn-docker:latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: opencpn
+    shm_size: "1gb"
+    ports:
+      # Web interface: http://localhost:3000 (https on 3001)
+      - "${OPENCPN_WEB_PORT:-3000}:3000"
+      - "${OPENCPN_WEB_PORT_HTTPS:-3001}:3001"
+      # NMEA 0183 / N2K into OpenCPN over UDP (the source sends to <this-computer-ip>:10110)
+      - "10110-10115:10110-10115/udp"
+      # OpenCPN as TCP server (other apps/tablets connect to <this-computer-ip>:10110)
+      - "10110-10115:10110-10115/tcp"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-Etc/UTC}
+      - TITLE=OpenCPN
+      # For example "-s" for safe mode (no OpenGL, no plugins)
+      - OPENCPN_ARGS=${OPENCPN_ARGS:-}
+      # 1 = run OpenCPN under gdb; a crash writes a backtrace to .opencpn/crashlog.txt
+      - OPENCPN_DEBUG=${OPENCPN_DEBUG:-0}
+      # KasmVNC controls in the browser: hide (default), sidebar (tablets) or full
+      - OPENCPN_WEB_UI=${OPENCPN_WEB_UI:-}
+      # Older Dutch name, still accepted: verbergen, zijbalk, tonen
+      - OPENCPN_WEBBALK=${OPENCPN_WEBBALK:-}
+    # Password on the web interface (recommended on a shared or boat network):
+    # copy login.env.example to login.env and fill in CUSTOM_USER and PASSWORD.
+    env_file:
+      - path: ./login.env
+        required: false
+    volumes:
+      # Settings, plugins, navobj (routes/waypoints database), logbook: kept
+      - ${OPENCPN_CONFIG_DIR:-./data/config}:/config
+      # Navigation files on the host: Charts, GRIB, Routes, Tracks, VDR, Import-Export
+      - ${OPENCPN_DATA_DIR:-./data/navigation}:/data
+    restart: unless-stopped

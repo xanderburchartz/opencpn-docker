@@ -1,0 +1,20 @@
+# Windows 10/11 with Docker Desktop (WSL2 backend).
+# No COM ports and no mDNS/multicast in the container.
+# Serial/USB GPS: tools/serial-to-tcp.py on Windows, or usbipd-win (see README).
+services:
+  opencpn:
+    # Fixed identity for o-charts (system identity). Without these lines every new
+    # container gets another hostname and MAC address, and a licence no longer matches.
+    # Pick your own values once (MAC: start with 02:) and do not change them afterwards.
+    hostname: ${OPENCPN_HOSTNAME:-opencpn-boat}
+    mac_address: ${OPENCPN_MAC:-02:4f:43:50:4e:01}
+    volumes:
+      - ${USERPROFILE}/Desktop:/host/Desktop
+      - ${USERPROFILE}/Documents:/host/Documents
+      - ${USERPROFILE}/Downloads:/host/Downloads
+      # Another drive or folder, for example:
+      # - D:/Charts:/charts/Charts:ro
+    # After 'usbipd attach --wsl --busid <id>' the device appears in WSL2.
+    # Then pass it through as on Linux:
+    # devices:
+    #   - /dev/ttyUSB0:/dev/ttyUSB0

@@ -1,0 +1,22 @@
+# macOS (Apple Silicon or Intel) with Docker Desktop or OrbStack.
+# Docker runs in a Linux VM here: no USB/serial, no mDNS/multicast.
+# Serial/USB GPS: run tools/serial-to-tcp.py on the Mac (see README).
+services:
+  opencpn:
+    # More plugins in the plugin manager? The catalog has only a few plugins for arm64.
+    # With this line the amd64 image runs via Rosetta (Docker Desktop: Rosetta on), a bit slower:
+    # platform: linux/amd64
+    # Fixed identity for o-charts (system identity). Without these lines every new
+    # container gets another hostname and MAC address, and a licence no longer matches.
+    # Pick your own values once (MAC: start with 02:) and do not change them afterwards.
+    hostname: ${OPENCPN_HOSTNAME:-opencpn-boat}
+    mac_address: ${OPENCPN_MAC:-02:4f:43:50:4e:01}
+    volumes:
+      # Mac folders visible in every OpenCPN file dialog (sidebar "Host: ...")
+      - ${HOME}/Desktop:/host/Desktop
+      - ${HOME}/Documents:/host/Documents
+      - ${HOME}/Downloads:/host/Downloads
+      # External drives and USB sticks:
+      # - /Volumes:/host/Volumes
+      # Extra chart folder, for example read-only:
+      # - /Volumes/MyDrive/Charts:/charts/Charts:ro
