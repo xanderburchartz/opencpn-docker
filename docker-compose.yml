@@ -1,9 +1,12 @@
 # Base for all platforms. Pick the platform file (mac/windows/linux) in .env via COMPOSE_FILE.
-# Build it yourself: docker compose up -d --build
-# Ready-made image (when published on ghcr.io): docker compose pull && docker compose up -d
+# Start: docker compose up -d  (downloads the ready-made image from ghcr.io)
+# Build it yourself instead: set OPENCPN_IMAGE=opencpn-docker:local in .env, then docker compose up -d --build
 services:
   opencpn:
-    image: ${OPENCPN_IMAGE:-ghcr.io/xanderburchartz/opencpn-docker:latest}
+    # Fixed to a tested OpenCPN version. A newer version comes with a new release of this project.
+    image: ${OPENCPN_IMAGE:-ghcr.io/xanderburchartz/opencpn-docker:5.14.2}
+    # Download the image when it is not on this computer yet; build only with --build
+    pull_policy: missing
     build:
       context: .
       dockerfile: Dockerfile

@@ -1,6 +1,6 @@
 # Start OpenCPN in Docker on Windows. Run in PowerShell from the project folder:
 #   powershell -ExecutionPolicy Bypass -File tools\windows-start.ps1
-# The first time it creates .env with the Windows profile, then builds and starts the
+# The first time it creates .env with the Windows profile, then downloads the image, starts the
 # container and opens the browser. Docker Desktop must be running.
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
@@ -16,7 +16,7 @@ if (-not (Test-Path .env)) {
         Set-Content -Encoding ascii .env
     Write-Host '.env created with the Windows profile.'
 }
-docker compose up -d --build
+docker compose up -d
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Write-Host 'COM ports on this PC (for tools\serial-to-tcp.py):'
 [System.IO.Ports.SerialPort]::GetPortNames() | ForEach-Object { Write-Host "  $_" }

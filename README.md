@@ -24,10 +24,12 @@ Ready-to-run zips per platform are on the [Releases page](https://github.com/xan
 
 ```bash
 cp .env.example .env        # pick your platform in COMPOSE_FILE (macOS is the default)
-docker compose up -d --build
+docker compose up -d
 ```
 
-The first start builds the image locally (about 10 to 20 minutes). A ready-made image for amd64 and arm64 on ghcr.io is planned; once it is there, `docker compose pull` replaces the build.
+The first start downloads the ready-made image `ghcr.io/xanderburchartz/opencpn-docker:5.14.2` (amd64 or arm64, about 1 GB).
+
+**Build it yourself** instead: set `OPENCPN_IMAGE=opencpn-docker:local` in `.env` and run `docker compose up -d --build` (about 10 to 20 minutes).
 
 Open `http://localhost:3080` (from another device: `http://<host-ip>:3080`). On the first start, click **Agree**.
 
@@ -39,7 +41,7 @@ The web interface uses port `3080` (HTTPS `3081`) on every platform, so it does 
 | Linux / Raspberry Pi | `docker-compose.yml:docker-compose.linux.yml` | 3080 |
 | Windows (Docker Desktop, WSL2) | `COMPOSE_PATH_SEPARATOR=;` and `docker-compose.yml;docker-compose.windows.yml` | 3080 |
 
-On Windows you can also run `powershell -ExecutionPolicy Bypass -File tools\windows-start.ps1`. It writes `.env`, builds, starts, lists COM ports and opens the browser.
+On Windows you can also run `powershell -ExecutionPolicy Bypass -File tools\windows-start.ps1`. It writes `.env`, downloads the image, starts, lists COM ports and opens the browser.
 
 Stop with `docker compose down`. If you close the OpenCPN window, it starts again.
 Safe mode (no OpenGL, no plugins): set `OPENCPN_ARGS=-s` in `.env`.
@@ -137,7 +139,7 @@ Older setups keep working: `OPENCPN_WEBBALK=verbergen|zijbalk|tonen` is still re
 docker buildx build --platform linux/amd64,linux/arm64 -t opencpn-docker:local .
 ```
 
-The published image is built by GitHub Actions (`.github/workflows/build.yml`) for both architectures. A daily check of the OpenCPN PPA rebuilds it when a new OpenCPN version is released. Tags: `latest`, the OpenCPN version (for example `5.14.2`) and the commit.
+The published image is built by GitHub Actions (`.github/workflows/build.yml`) for both architectures. A daily check of the OpenCPN PPA builds a new image when a new OpenCPN version is released. Tags: `latest`, the OpenCPN version (for example `5.14.2`) and the commit. The compose file uses a fixed OpenCPN version; it moves to a newer one only with a new release of this project.
 
 ## Licence
 
