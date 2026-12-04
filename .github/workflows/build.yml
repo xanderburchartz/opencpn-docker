@@ -1,0 +1,101 @@
+# Builds the image for linux/amd64 and linux/arm64 and publishes it to ghcr.io.
+# - push to main or a v* tag: build and publish
+# - pull request: build only (test), nothing is published
+# - every day: check the OpenCPN PPA; build and publish only when a new OpenCPN version
+#   is out (its version tag does not exist yet in the registry)
+# - by hand (Actions > build > Run workflow): always build and publish
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["**.md", "docs/**", "tools/**"]
+  pull_request:
+    paths-ignore: ["**.md", "docs/**", "tools/**"]
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/opencpn-docker
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      full: ${{ steps.ppa.outputs.full }}
+      short: ${{ steps.ppa.outputs.short }}
+      build: ${{ steps.decide.outputs.build }}
+    steps:
+      - name: Latest OpenCPN in the PPA (Ubuntu 24.04 noble)
+        id: ppa
+        run: |
+          set -euo pipefail
+          URL='https://api.launchpad.net/1.0/~opencpn/+archive/ubuntu/opencpn?ws.op=getPublishedSources&source_name=opencpn&exact_match=true&status=Published&distro_series=https://api.launchpad.net/1.0/ubuntu/noble'
+          FULL=$(curl -fsSL "$URL" | jq -r '.entries[0].source_package_version')
+          [ -n "$FULL" ] && [ "$FULL" != null ] || { echo "No version found in the PPA"; exit 1; }
+          # 1:5.14.2+dfsg-1~bpo24.04~ppa1 -> 5.14.2
+          SHORT=$(echo "$FULL" | sed -E 's/^[0-9]+://; s/[+~-].*$//')
+          echo "full=$FULL" >> "$GITHUB_OUTPUT"
+          echo "short=$SHORT" >> "$GITHUB_OUTPUT"
+          echo "OpenCPN in the PPA: $FULL ($SHORT)"
+      - name: Build needed?
+        id: decide
+        env:
+          SHORT: ${{ steps.ppa.outputs.short }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" != schedule ]; then echo "build=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin >/dev/null
+          if docker manifest inspect "$IMAGE:$SHORT" >/dev/null 2>&1; then
+            echo "Image for OpenCPN $SHORT already exists: nothing to do"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "New OpenCPN version $SHORT: build"
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: version
+    if: needs.version.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to ghcr.io
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Tags and labels
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=${{ needs.version.outputs.short }},enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=sha,format=short
+          labels: |
+            org.opencontainers.image.version=${{ needs.version.outputs.full }}
+      - name: Build (and publish)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          build-args: OPENCPN_VERSION=${{ needs.version.outputs.full }}
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
