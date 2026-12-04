@@ -29,13 +29,15 @@ docker compose up -d --build
 
 The first start builds the image locally (about 10 to 20 minutes). A ready-made image for amd64 and arm64 on ghcr.io is planned; once it is there, `docker compose pull` replaces the build.
 
-Open `http://localhost:3000` (Linux: `http://<host-ip>:3080`). On the first start, click **Agree**.
+Open `http://localhost:3080` (from another device: `http://<host-ip>:3080`). On the first start, click **Agree**.
+
+The web interface uses port `3080` (HTTPS `3081`) on every platform, so it does not clash with Signal K on `3000`. Change it with `OPENCPN_WEB_PORT` and `OPENCPN_WEB_PORT_HTTPS` in `.env`.
 
 | Platform | `COMPOSE_FILE` in `.env` | Web port |
 | :--- | :--- | :--- |
-| macOS (Docker Desktop, OrbStack) | `docker-compose.yml:docker-compose.mac.yml` | 3000 |
-| Linux / Raspberry Pi | `docker-compose.yml:docker-compose.linux.yml` | 3080 (Signal K often uses 3000) |
-| Windows (Docker Desktop, WSL2) | `COMPOSE_PATH_SEPARATOR=;` and `docker-compose.yml;docker-compose.windows.yml` | 3000 |
+| macOS (Docker Desktop, OrbStack) | `docker-compose.yml:docker-compose.mac.yml` | 3080 |
+| Linux / Raspberry Pi | `docker-compose.yml:docker-compose.linux.yml` | 3080 |
+| Windows (Docker Desktop, WSL2) | `COMPOSE_PATH_SEPARATOR=;` and `docker-compose.yml;docker-compose.windows.yml` | 3080 |
 
 On Windows you can also run `powershell -ExecutionPolicy Bypass -File tools\windows-start.ps1`. It writes `.env`, builds, starts, lists COM ports and opens the browser.
 

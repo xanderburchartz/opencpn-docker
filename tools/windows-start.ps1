@@ -21,4 +21,4 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Write-Host 'COM ports on this PC (for tools\serial-to-tcp.py):'
 [System.IO.Ports.SerialPort]::GetPortNames() | ForEach-Object { Write-Host "  $_" }
 Start-Sleep -Seconds 8
-Start-Process 'http://localhost:3000'
+Start-Process 'http://localhost:3080'

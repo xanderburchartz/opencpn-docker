@@ -10,9 +10,9 @@ services:
     container_name: opencpn
     shm_size: "1gb"
     ports:
-      # Web interface: http://localhost:3000 (https on 3001)
-      - "${OPENCPN_WEB_PORT:-3000}:3000"
-      - "${OPENCPN_WEB_PORT_HTTPS:-3001}:3001"
+      # Web interface: http://localhost:3080 (https on 3081). Not 3000: Signal K uses that.
+      - "${OPENCPN_WEB_PORT:-3080}:3000"
+      - "${OPENCPN_WEB_PORT_HTTPS:-3081}:3001"
       # NMEA 0183 / N2K into OpenCPN over UDP (the source sends to <this-computer-ip>:10110)
       - "10110-10115:10110-10115/udp"
       # OpenCPN as TCP server (other apps/tablets connect to <this-computer-ip>:10110)

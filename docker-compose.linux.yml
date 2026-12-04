@@ -7,7 +7,7 @@ services:
     ports: !reset []
     extra_hosts: !reset []
     environment:
-      # Web interface on another port, because Signal K often uses 3000 on the same machine
+      # Same web ports as the other platforms (Signal K often uses 3000 on the same machine)
       - CUSTOM_PORT=${OPENCPN_WEB_PORT:-3080}
       - CUSTOM_HTTPS_PORT=${OPENCPN_WEB_PORT_HTTPS:-3081}
       # Own X display: with the host network the container shares X socket names with
