@@ -12,6 +12,7 @@ What it adds on top of a plain OpenCPN container:
 
 > **Status**
 > - macOS (Apple Silicon, Docker Desktop): tested.
+> - macOS (Apple Silicon, Podman 6.2.1, rootless): tested, see [Podman](#podman-macos). Linux with Podman: not tested yet.
 > - Linux: tested in an Ubuntu 24.04 arm64 VM.
 > - **Windows: not tested yet.** The files are prepared, feedback is welcome.
 > - Not yet tested on board with real instruments.
@@ -51,6 +52,24 @@ Stop with `docker compose down`. If you close the OpenCPN window, it starts agai
 Safe mode (no OpenGL, no plugins): set `OPENCPN_ARGS=-s` in `.env`.
 
 **Password.** By default the web page has no password and anyone on the same network can use it. On a boat or shared network, copy `login.env.example` to `login.env` and set a password.
+
+### Podman (macOS)
+
+Tested on macOS 26 (Apple Silicon) with Podman 6.2.1 from Homebrew, rootless. The same compose files work unchanged:
+
+```bash
+brew install podman
+podman machine init        # downloads the Podman VM (once)
+podman machine start
+podman compose up -d       # in the opencpn-docker folder, instead of docker compose up -d
+```
+
+Tested with this setup: the web interface, the host folders, NMEA 0183 over UDP from the Mac shown as own-ship position, and a Signal K connection to a server on the Mac (`host.docker.internal`). A plain `podman run` with the same ports and volumes works as well.
+
+Linux with Podman is not tested yet.
+
+- `podman compose` needs `docker-compose` installed: it passes the work on to it (in our test the `docker-compose` that came with Docker Desktop).
+- If Docker Desktop is running at the same time with this container, it already holds ports `3080`, `3081` and `10110` to `10115`. Give the Podman container other ports: the web ports via `OPENCPN_WEB_PORT` and `OPENCPN_WEB_PORT_HTTPS` in `.env`, the NMEA ports `10110-10115` in `docker-compose.yml`. Our test used `3090` and `10120-10125` next to a running Docker Desktop.
 
 ## Files and host folders
 
