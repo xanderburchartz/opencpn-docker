@@ -17,12 +17,13 @@ ENV TITLE="OpenCPN" \
 # - can-utils/iproute2: check SocketCAN interfaces on Linux
 # - socat/netcat: test connections from the container terminal
 # - gdb: optional crash backtraces (OPENCPN_DEBUG=1)
+# - ffmpeg: screen recordings of the desktop (x11grab), for example as test evidence
 # OPENCPN_VERSION (build argument) pins a PPA version, for example 1:5.14.2+dfsg-1~bpo24.04~ppa1
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
       software-properties-common ca-certificates gnupg dbus-x11 \
       libgl1 libglu1-mesa mesa-utils xterm \
-      can-utils iproute2 socat netcat-openbsd xdotool wmctrl x11-utils gdb && \
+      can-utils iproute2 socat netcat-openbsd xdotool wmctrl x11-utils gdb ffmpeg && \
     add-apt-repository -y ppa:opencpn/opencpn && \
     apt-get update && \
     apt-get install -y --no-install-recommends "opencpn${OPENCPN_VERSION:+=$OPENCPN_VERSION}" && \
